@@ -702,4 +702,8 @@ export const DE_APP: Record<string, string> = {
   'Copied!': 'Kopiert!',
   'Remove from history': 'Aus dem Verlauf entfernen',
   'Remove from history · Shift+Delete': 'Aus dem Verlauf entfernen · Umschalt+Entf',
+  'Export as Markdown': 'Als Markdown exportieren',
+  'Title, folder, messages, cards and done summaries': 'Titel, Ordner, Nachrichten, Karten und Zusammenfassungen',
+  'Exported as Markdown.': 'Als Markdown exportiert.',
+  'Could not export: {error}': 'Konnte nicht exportiert werden: {error}',
 };

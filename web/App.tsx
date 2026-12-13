@@ -17,6 +17,7 @@ import {
   type Task,
 } from "./api.ts";
 import { Chat, EXPLAIN, PICK_SEND, PICK_TOGGLE, type CardRef } from "./Chat.tsx";
+import { eventsToMarkdown, exportFileName } from "./exportmd.ts";
 import { DROP_QUOTE, QUOTE_MSG, QUOTE_SELECTION } from "./quote.ts";
 import { chatLoadError, openChatToLoad, reloadOnReconnect } from "./chatload.ts";
 import { reportError } from "./errors.ts";
@@ -1636,6 +1637,29 @@ export function App() {
       });
     },
     [events, flash, addNow, loadEvents],
+  );
+  const exportMarkdown = useCallback(
+    async (t: Task) => {
+      try {
+        const evs =
+          eventsRef.current[t.id] ??
+          (await api.events(t.id).then((loaded) => {
+            setEvents((all) => ({ ...all, [t.id]: loaded }));
+            return loaded;
+          }));
+        const md = eventsToMarkdown(t, evs, { personName: mp ? personName : undefined });
+        const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = exportFileName(t.title);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        flash(tr("Exported as Markdown."));
+      } catch (e) {
+        flash(tr("Could not export: {error}", { error: (e as Error).message }));
+      }
+    },
+    [flash, mp],
   );
   const toggleAwake = useCallback(() => {
     const on = !keepAwake;
@@ -4167,6 +4191,15 @@ export function App() {
           !denied(task, "rename") &&
           document.querySelector<HTMLButtonElement>(".title-btn")?.click(),
       },
+      {
+        id: "export-markdown",
+        label: tr("Export as Markdown"),
+        group: "This task",
+        keys: "M",
+        hint: tr("Title, folder, messages, cards and done summaries"),
+        when: !!task,
+        run: () => task && void exportMarkdown(task),
+      },
       // The Mac app showing a server: private sessions run only on this Mac, never on or through the server.
       ...(inMacApp && server
         ? [
@@ -5069,6 +5102,7 @@ export function App() {
     panel,
     account,
     archive,
+    exportMarkdown,
     undo,
     openShell,
     openComposer,
@@ -5523,6 +5557,7 @@ export function App() {
       else if (k === "v" && task && !creating) act(togglePreview);
       else if (k === "d" && devOn && task && !creating && !pageView) act(() => toggleSidePane("changes"));
       else if (k === "f" && task && !creating && !pageView) act(() => toggleSidePane("files"));
+      else if (k === "m" && task && !creating && !LIST_PAGES.has(routeRef.current.page)) act(() => void exportMarkdown(task));
       else if (k === "p" && task && !creating) act(() => (showPreviewRef.current ? window.dispatchEvent(new Event(ELEMENT_PICK)) : flash(tr("Open a page in the preview first (V), then pick an element in it."))));
       // The right panel: + the launcher (every tool and its key), − closes the tab on screen.
       else if (e.key === "+" && task && !creating) act(openLauncher);
@@ -5578,6 +5613,7 @@ export function App() {
     switchTab,
     archive,
     undo,
+    exportMarkdown,
     openShell,
     reply,
     runCommand,
@@ -6366,6 +6402,7 @@ export function App() {
       }
       }
       onShell={openShell}
+      onExport={() => void exportMarkdown(task)}
       onTogglePanel={togglePanel}
       sidePanelOpen={!!panelOpen}
       onToggleSidePanel={toggleSidePanel}
